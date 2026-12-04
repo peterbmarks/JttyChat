@@ -371,6 +371,7 @@ void MainWindow::onJttyMessageUpdated(qint64 messageId, QString text, float freq
     if (pending != m_pendingReceivedBubbles.end()) {
         if (ChatBubble *bubble = *pending) {
             bubble->setText(formatForDisplay(text));
+            bubble->setSnr(snrDb);
             updateBubbleWidths();
             scrollToBottom();
         }
@@ -380,6 +381,7 @@ void MainWindow::onJttyMessageUpdated(qint64 messageId, QString text, float freq
     }
 
     ChatBubble *bubble = createBubble(text, false);
+    bubble->setSnr(snrDb);
     if (!complete)
         m_pendingReceivedBubbles.insert(messageId, bubble);
 }

@@ -23,8 +23,13 @@ public:
     // frame by frame.
     void setText(const QString &text);
 
+    // Shows the signal-to-noise ratio of a received message next to its
+    // timestamp, e.g. "14:32 · SNR -12 dB".
+    void setSnr(float snrDb);
+
 private:
     bool m_isSent;
     QLabel *m_label;
     QLabel *m_timestampLabel;
+    QString m_timestampText;
 };

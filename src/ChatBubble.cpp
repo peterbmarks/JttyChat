@@ -16,9 +16,10 @@ ChatBubble::ChatBubble(const QString &text, bool isSent, QWidget *parent)
     : QWidget(parent)
     , m_isSent(isSent)
     , m_label(new QLabel(text, this))
-    , m_timestampLabel(new QLabel(
-          QLocale::system().toString(QTime::currentTime(), QLocale::ShortFormat), this))
+    , m_timestampLabel(new QLabel(this))
+    , m_timestampText(QLocale::system().toString(QTime::currentTime(), QLocale::ShortFormat))
 {
+    m_timestampLabel->setText(m_timestampText);
     m_label->setWordWrap(true);
     m_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_label->setMaximumWidth(kDefaultMaxWidth);
@@ -69,4 +70,10 @@ void ChatBubble::setMaxBubbleWidth(int width)
 void ChatBubble::setText(const QString &text)
 {
     m_label->setText(text);
+}
+
+void ChatBubble::setSnr(float snrDb)
+{
+    m_timestampLabel->setText(
+        tr("%1 \u00B7 SNR %2 dB").arg(m_timestampText).arg(qRound(snrDb)));
 }
