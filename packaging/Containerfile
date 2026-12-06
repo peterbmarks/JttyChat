@@ -1,0 +1,21 @@
+# Build environment for portable AppImages.
+#
+# An AppImage can't bundle glibc: it always uses the host's. So it only runs
+# on systems whose glibc is at least as new as the one it was built against.
+# Building on an old-but-supported distro (Debian 12 "bookworm", glibc 2.36)
+# lets the result run on Debian 12+, Ubuntu 23.04+ and similar.
+#
+# Used by scripts/build_appimage_container.sh; works with docker or podman.
+FROM debian:bookworm
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential cmake gfortran pkg-config \
+        qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev \
+        libhamlib-dev libfftw3-dev \
+        ca-certificates curl file \
+ && rm -rf /var/lib/apt/lists/*
+
+# Runs as the invoking user (see the wrapper script), whose home doesn't
+# exist in the image.
+ENV HOME=/tmp
