@@ -1,4 +1,5 @@
 build/
+build-container/
 dist/
 tools/
 wsjtx-3.3.0-beta5/

@@ -11,7 +11,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-BUILD_DIR="${PROJECT_ROOT}/build"
+BUILD_DIR="${BUILD_DIR:-${PROJECT_ROOT}/build}"
 APPDIR="${BUILD_DIR}/AppDir"
 TOOLS_DIR="${PROJECT_ROOT}/tools"
 DIST_DIR="${PROJECT_ROOT}/dist"
@@ -77,8 +77,13 @@ export PATH="${TOOLS_DIR}:${PATH}"
 # Some systems alias `qmake` to Qt5 (e.g. via qtchooser) even though a Qt6
 # dev environment is installed; the Qt plugin shells out to `qmake` to find
 # the Qt install, so point it explicitly at the Qt6 one if present.
-if command -v qmake6 >/dev/null 2>&1; then
-    export QMAKE="$(command -v qmake6)"
+if [ -z "${QMAKE:-}" ]; then
+    for candidate in "$(command -v qmake6 || true)" /usr/lib/qt6/bin/qmake6 /usr/lib/qt6/bin/qmake; do
+        if [ -n "${candidate}" ] && [ -x "${candidate}" ]; then
+            export QMAKE="${candidate}"
+            break
+        fi
+    done
 fi
 
 run_tool "${LINUXDEPLOY}" \
@@ -95,4 +100,9 @@ if ! [ -f "${OUTPUT}" ]; then
     mv -f "${PROJECT_ROOT}"/JttyChat-*.AppImage "${OUTPUT}"
 fi
 
+# glibc can't be bundled, so the AppImage only runs where the host glibc is at
+# least the newest version any bundled binary requires. Report it.
+min_glibc="$(find "${APPDIR}" -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec objdump -T {} + 2>/dev/null \
+    | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -t. -k2,2n -u | tail -1 || true)"
 log "Done: ${OUTPUT}"
+log "Requires host glibc >= ${min_glibc#GLIBC_} (build host has $(ldd --version | head -1 | grep -oE '[0-9]+\.[0-9]+$'))"

@@ -69,6 +69,17 @@ This builds the app, then downloads `linuxdeploy` and its Qt plugin on first
 run (cached under `tools/`) to bundle everything into
 `dist/JttyChat-x86_64.AppImage`.
 
+An AppImage bundles everything except glibc, so it only runs on distros whose
+glibc is at least as new as the build machine's. For a release that runs on
+older distros (Debian 12+, Ubuntu 23.04+), build inside a Debian 12 container
+instead (needs docker or podman):
+
+```sh
+./scripts/build_appimage_container.sh
+```
+
+Both scripts print the minimum host glibc the AppImage needs when they finish.
+
 ## Project layout
 
 - `src/` — the Qt6 C++ application.
@@ -122,7 +133,7 @@ I distribute the app as an AppImage which bundles all the required
 libraries. This includes QT6 so it's rather large.
 
 ```sh
-./scripts/built_appimage.sh
+./scripts/build_appimage_container.sh
 tar czf dist/JttyChat-x86_64.AppImage.tar.gz dist/JttyChat-x86_64.AppImage
 aws s3 cp dist/JttyChat-x86_64.AppImage.tar.gz s3://vk3tpm-150585202763-ap-southeast-2-an/JttyChat/ --acl public-read
 ```

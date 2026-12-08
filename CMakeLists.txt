@@ -25,6 +25,10 @@ add_library(jtty_codec STATIC ${jtty_codec_SOURCES})
 set_target_properties(jtty_codec PROPERTIES AUTOMOC OFF AUTORCC OFF AUTOUIC OFF)
 target_compile_options(jtty_codec PRIVATE -std=legacy -ffree-form -fno-second-underscore)
 target_link_libraries(jtty_codec PRIVATE PkgConfig::FFTW3F OpenMP::OpenMP_Fortran)
+# fftw3mod.f90 includes fftw3.f03 from FFTW's include dir. pkg-config omits
+# system include dirs and older gfortran (e.g. Debian 12) doesn't search
+# /usr/include itself, so add it explicitly.
+target_include_directories(jtty_codec PRIVATE ${FFTW3F_INCLUDEDIR})
 
 add_executable(JttyChat
     src/main.cpp
