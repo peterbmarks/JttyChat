@@ -5,7 +5,8 @@
 # Building on an old-but-supported distro (Debian 12 "bookworm", glibc 2.36)
 # lets the result run on Debian 12+, Ubuntu 23.04+ and similar.
 #
-# Used by scripts/build_appimage_container.sh; works with docker or podman.
+# Used by scripts/build_appimage_container.sh and scripts/build_deb_container.sh
+# (hence dpkg-dev and fakeroot); works with docker or podman.
 FROM debian:bookworm
 
 RUN apt-get update \
@@ -14,6 +15,7 @@ RUN apt-get update \
         qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev \
         libhamlib-dev libfftw3-dev \
         ca-certificates curl file \
+        dpkg-dev fakeroot \
  && rm -rf /var/lib/apt/lists/*
 
 # Runs as the invoking user (see the wrapper script), whose home doesn't
