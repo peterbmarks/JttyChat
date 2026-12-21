@@ -4,3 +4,5 @@ dist/
 tools/
 wsjtx-3.3.0-beta5/
 *.iq8
+build-deb/
+build-container-deb/

@@ -80,6 +80,26 @@ instead (needs docker or podman):
 
 Both scripts print the minimum host glibc the AppImage needs when they finish.
 
+### Packaging as a .deb
+
+```sh
+sudo apt-get install -y dpkg-dev fakeroot   # in addition to the build deps
+./scripts/build_deb.sh
+sudo apt install ./dist/jttychat_<version>-1_<arch>.deb
+```
+
+The .deb doesn't bundle Qt, Hamlib or FFTW. It lists them as dependencies
+(worked out with `dpkg-shlibdeps`), so it's small, but it only installs on
+the distro release it was built on (or newer). To build one for Debian 12
+(bookworm), use the container:
+
+```sh
+./scripts/build_deb_container.sh
+```
+
+Set `DEBFULLNAME`/`DEBEMAIL` to choose the maintainer field (it defaults to
+your git identity), and set `DEB_REVISION` to bump the package revision.
+
 ## Project layout
 
 - `src/` — the Qt6 C++ application.
