@@ -3,7 +3,6 @@
 #include <hamlib/rig.h>
 
 #include <algorithm>
-#include <cstring>
 
 #include <dlfcn.h>
 
@@ -37,20 +36,37 @@ QList<RigInfo> loadRigs()
     return rigs;
 }
 
-// Parses one of the Settings dialog's "Default" or explicit-value combo box
-// choices to the enum value handshakeFor() needs, or does nothing if left
-// on "Default".
-enum serial_handshake_e handshakeFor(const QString &handshake, bool *ok)
+// Maps one of the Settings dialog's handshake combo box choices to the
+// value Hamlib's "serial_handshake" config token expects, or returns null
+// if left on "Default".
+const char *handshakeConfValue(const QString &handshake)
 {
-    *ok = true;
     if (handshake == QStringLiteral("None"))
-        return RIG_HANDSHAKE_NONE;
+        return "None";
     if (handshake == QStringLiteral("XON/XOFF"))
-        return RIG_HANDSHAKE_XONXOFF;
+        return "XONXOFF";
     if (handshake == QStringLiteral("Hardware"))
-        return RIG_HANDSHAKE_HARDWARE;
-    *ok = false;
-    return RIG_HANDSHAKE_NONE;
+        return "Hardware";
+    return nullptr;
+}
+
+// Sets one of Hamlib's named config parameters. This goes through
+// rig_set_conf() rather than writing rig->state.rigport directly because
+// the layout of struct rig_state changed in Hamlib 4.6 (rigport moved and
+// its old slot became rigport_deprecated). A binary built against 4.5
+// headers but run with a 4.6 library would otherwise write the settings
+// into the dead field, and Hamlib would silently open its default port.
+bool setRigConf(RIG *rig, const char *name, const QByteArray &value, QString *errorMessage)
+{
+    const auto token = rig_token_lookup(rig, name);
+    const int retcode = rig_set_conf(rig, token, value.constData());
+    if (retcode != RIG_OK) {
+        *errorMessage = QStringLiteral("Could not set %1 to \"%2\": %3")
+                             .arg(QString::fromUtf8(name), QString::fromUtf8(value),
+                                  QString::fromUtf8(rigerror2(retcode)).trimmed());
+        return false;
+    }
+    return true;
 }
 
 // Initializes and opens a rig, applying the given connection parameters. On
@@ -64,32 +80,32 @@ RIG *openRig(const RigConnectionParams &params, QString *errorMessage)
         return nullptr;
     }
 
-    const QByteArray portBytes = params.port.toUtf8();
-    if (!portBytes.isEmpty()) {
-        std::strncpy(rig->state.rigport.pathname, portBytes.constData(),
-                     sizeof(rig->state.rigport.pathname) - 1);
-        rig->state.rigport.pathname[sizeof(rig->state.rigport.pathname) - 1] = '\0';
+    bool ok = true;
+    const QByteArray port = params.port.trimmed().toUtf8();
+    if (ok && !port.isEmpty())
+        ok = setRigConf(rig, "rig_pathname", port, errorMessage);
+
+    bool numOk = false;
+    const int baud = params.baudRate.toInt(&numOk);
+    if (ok && numOk)
+        ok = setRigConf(rig, "serial_speed", QByteArray::number(baud), errorMessage);
+
+    const int dataBits = params.dataBits.toInt(&numOk);
+    if (ok && numOk)
+        ok = setRigConf(rig, "data_bits", QByteArray::number(dataBits), errorMessage);
+
+    const int stopBits = params.stopBits.toInt(&numOk);
+    if (ok && numOk)
+        ok = setRigConf(rig, "stop_bits", QByteArray::number(stopBits), errorMessage);
+
+    const char *handshake = handshakeConfValue(params.handshake);
+    if (ok && handshake)
+        ok = setRigConf(rig, "serial_handshake", QByteArray(handshake), errorMessage);
+
+    if (!ok) {
+        rig_cleanup(rig);
+        return nullptr;
     }
-
-    bool baudOk = false;
-    const int baud = params.baudRate.toInt(&baudOk);
-    if (baudOk)
-        rig->state.rigport.parm.serial.rate = baud;
-
-    bool dataBitsOk = false;
-    const int dataBits = params.dataBits.toInt(&dataBitsOk);
-    if (dataBitsOk)
-        rig->state.rigport.parm.serial.data_bits = dataBits;
-
-    bool stopBitsOk = false;
-    const int stopBits = params.stopBits.toInt(&stopBitsOk);
-    if (stopBitsOk)
-        rig->state.rigport.parm.serial.stop_bits = stopBits;
-
-    bool handshakeOk = false;
-    const enum serial_handshake_e handshake = handshakeFor(params.handshake, &handshakeOk);
-    if (handshakeOk)
-        rig->state.rigport.parm.serial.handshake = handshake;
 
     const int retcode = rig_open(rig);
     if (retcode != RIG_OK) {
